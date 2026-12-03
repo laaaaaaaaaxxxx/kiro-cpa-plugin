@@ -18,6 +18,7 @@ import (
 	"time"
 
 	kiroauth "github.com/nguyenha935/kiro-cpa-plugin/internal/auth/kiro"
+	"github.com/nguyenha935/kiro-cpa-plugin/internal/kiroroute"
 	kiroexecutor "github.com/nguyenha935/kiro-cpa-plugin/internal/runtime/executor"
 	coreauth "github.com/router-for-me/CLIProxyAPI/v7/sdk/cliproxy/auth"
 	"github.com/router-for-me/CLIProxyAPI/v7/sdk/pluginabi"
@@ -507,17 +508,17 @@ func TestAPIKeyModelCatalogRequestUsesStaticCredentialContract(t *testing.T) {
 	}
 }
 
-func TestBuilderIDModelCatalogUsesProfilelessAmazonQContract(t *testing.T) {
+func TestBuilderIDModelCatalogUsesControlPlaneWithFixedProfile(t *testing.T) {
 	token := &kiroauth.KiroTokenData{AccessToken: "builder-token", AuthMethod: "builder-id", Region: "us-east-1"}
 	req, err := newModelCatalogRequest(context.Background(), token, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if req.URL.Host != "q.us-east-1.amazonaws.com" || req.URL.Path != "/ListAvailableModels" {
+	if req.URL.Host != "management.us-east-1.kiro.dev" || req.URL.Path != "/listAvailableModels" {
 		t.Fatalf("Builder ID model request used %s", req.URL)
 	}
-	if req.URL.Query().Has("profileArn") {
-		t.Fatalf("Builder ID model request included profileArn: %v", req.URL.Query())
+	if got := req.URL.Query().Get("profileArn"); got != kiroroute.BuilderIDProfileARN {
+		t.Fatalf("Builder ID model request profileArn = %q, want %q", got, kiroroute.BuilderIDProfileARN)
 	}
 	if req.Header.Get("TokenType") != "" {
 		t.Fatalf("Builder ID model request used TokenType %q", req.Header.Get("TokenType"))

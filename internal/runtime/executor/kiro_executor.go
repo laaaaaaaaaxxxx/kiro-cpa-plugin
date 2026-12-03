@@ -68,7 +68,7 @@ const (
 	// ("profileArn is required for this request") while accepting these shared
 	// values, so they are the runtime contract for Builder ID and social logins,
 	// not an account identity.
-	kiroBuilderIDProfileARN = "arn:aws:codewhisperer:us-east-1:638616132270:profile/AAAACCCCXXXX"
+	kiroBuilderIDProfileARN = kiroroute.BuilderIDProfileARN
 	kiroSocialProfileARN    = "arn:aws:codewhisperer:us-east-1:699475941385:profile/EHGA3GRVQMUK"
 
 	// Exponential backoff between retries of the same request: base * 2^attempt,

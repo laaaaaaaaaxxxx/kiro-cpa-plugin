@@ -1515,6 +1515,11 @@ func newModelCatalogRequest(ctx context.Context, token *kiroauth.KiroTokenData, 
 		return nil, pluginStatusError{status: http.StatusUnauthorized, message: "Kiro credential is missing"}
 	}
 	account := resolveAccount(token)
+	// source: EPY-1141 Amazon Q ListAvailableModels answers 403 FEATURE_NOT_SUPPORTED to profile-less
+	// credentials; Kiro CLI 3.8.1 lists Builder ID on the control plane under this fixed profile.
+	if account.AuthMethod == "builder-id" && account.ProfileARN == "" {
+		account = kiroroute.Resolve(kiroroute.Credential{AuthMethod: account.AuthMethod, ProfileARN: kiroroute.BuilderIDProfileARN})
+	}
 	// A credential kind that requires a profile must not be quietly downgraded to
 	// the Amazon Q surface when its profile has not been discovered yet. Q would
 	// reject the OAuth token, and the failure would look like a bad credential
@@ -1529,18 +1534,13 @@ func newModelCatalogRequest(ctx context.Context, token *kiroauth.KiroTokenData, 
 
 	// Both surfaces expose the model catalogue as a GET with query parameters.
 	// The control plane additionally requires the profile ARN and answers 400
-	// "Invalid profileArn." without it, while Amazon Q serves profile-less
-	// credentials and needs only the origin.
+	// "Invalid profileArn." without it.
 	query := url.Values{"origin": {"AI_EDITOR"}}
 	if nextToken != "" {
 		query.Set("nextToken", nextToken)
 	}
 	if account.MetadataSurface == kiroroute.SurfaceControlPlane {
-		profileARN := strings.TrimSpace(token.ProfileArn)
-		if profileARN == "" {
-			return nil, pluginStatusError{status: http.StatusUnauthorized, message: "Kiro profile ARN is required for this credential type"}
-		}
-		query.Set("profileArn", profileARN)
+		query.Set("profileArn", account.ProfileARN)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil)

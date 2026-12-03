@@ -122,6 +122,8 @@ var runtimeHosts = map[string]string{
 // DefaultRegion is used when a credential names no region Kiro serves.
 const DefaultRegion = "us-east-1"
 
+const BuilderIDProfileARN = "arn:aws:codewhisperer:us-east-1:638616132270:profile/AAAACCCCXXXX"
+
 // Templates for the two AWS-hosted authorities whose hostname carries the
 // region. Both are filled exclusively through SafeEndpoint.
 const (

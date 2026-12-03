@@ -89,16 +89,14 @@ func TestControlPlaneModelCatalogContract(t *testing.T) {
 	}
 }
 
-// Builder ID and API key credentials have no profile, so the control plane
-// rejects them with 400 "Invalid profileArn.". They stay on Amazon Q, which is
-// the only surface that serves a profile-less credential.
+// Social and API key credentials without a profile stay on Amazon Q; the control
+// plane rejects them with 400 "Invalid profileArn.".
 func TestProfilelessModelCatalogStaysOnAmazonQ(t *testing.T) {
 	cases := []struct {
 		name       string
 		authMethod string
 		wantToken  string
 	}{
-		{name: "builder id", authMethod: "builder-id"},
 		{name: "social", authMethod: "social"},
 		{name: "api key", authMethod: "api_key", wantToken: "API_KEY"},
 	}
