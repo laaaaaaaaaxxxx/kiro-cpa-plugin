@@ -826,7 +826,7 @@ func (e *KiroExecutor) executeWithRetry(ctx context.Context, auth *cliproxyauth.
 			_ = httpResp.Body.Close()
 			appendAPIResponseChunk(ctx, e.cfg, respBody)
 			summary := summarizeErrorBody(httpResp.Header.Get("Content-Type"), respBody)
-			log.Warnf("kiro: %s returned 429 for token %s, reason: %s, body: %s", endpoint.Name, tokenKey, gjson.GetBytes(respBody, "reason").String(), summary)
+			log.WithFields(log.Fields{"endpoint": endpoint.Name, "token": tokenKey, "reason": truncateUTF8(gjson.GetBytes(respBody, "reason").String(), 512), "body": summary}).Warn("kiro upstream returned 429")
 			return resp, statusErr{code: httpResp.StatusCode, msg: summary, retryAfter: retryAfterHeader(httpResp.Header)}
 		}
 
@@ -1072,7 +1072,7 @@ func (e *KiroExecutor) executeStreamWithRetry(ctx context.Context, auth *cliprox
 			_ = httpResp.Body.Close()
 			appendAPIResponseChunk(ctx, e.cfg, respBody)
 			summary := summarizeErrorBody(httpResp.Header.Get("Content-Type"), respBody)
-			log.Warnf("kiro: stream %s returned 429 for token %s, reason: %s, body: %s", endpoint.Name, tokenKey, gjson.GetBytes(respBody, "reason").String(), summary)
+			log.WithFields(log.Fields{"endpoint": endpoint.Name, "token": tokenKey, "reason": truncateUTF8(gjson.GetBytes(respBody, "reason").String(), 512), "body": summary}).Warn("kiro upstream stream returned 429")
 			return nil, statusErr{code: httpResp.StatusCode, msg: summary, retryAfter: retryAfterHeader(httpResp.Header)}
 		}
 
