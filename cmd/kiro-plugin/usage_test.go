@@ -219,6 +219,21 @@ func TestRefreshSocialCredentialUsesKiroAuthServiceAndKeepsStoredFields(t *testi
 	}
 }
 
+func TestIDCRefreshFailureStatusKeepsAccessDeniedRetryable(t *testing.T) {
+	for _, tc := range []struct {
+		code string
+		want int
+	}{
+		{code: "access_denied", want: http.StatusBadRequest},
+		{code: "invalid_grant", want: http.StatusUnauthorized},
+	} {
+		err := fmt.Errorf("refresh IDC token: %w", kiroauth.OIDCStatusError{Status: http.StatusBadRequest, Code: tc.code, Message: "OIDC endpoint returned HTTP 400: " + tc.code})
+		if got := idcRefreshFailureStatus(err); got != tc.want {
+			t.Errorf("%s: status = %d, want %d", tc.code, got, tc.want)
+		}
+	}
+}
+
 func TestRefreshImportedDesktopCredentialUsesKiroAuthService(t *testing.T) {
 	originalRefresher := desktopTokenRefresher
 	desktopTokenRefresher = func(_ context.Context, _, refreshToken, region string) (*kiroauth.KiroTokenData, error) {

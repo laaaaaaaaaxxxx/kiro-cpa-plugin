@@ -76,8 +76,8 @@ func TestRefreshTokenSurfacesAWSErrorCode(t *testing.T) {
 
 	_, err := client.RefreshTokenWithRegion(context.Background(), "client", "secret", "refresh", "us-east-1", "")
 	var status OIDCStatusError
-	if !errors.As(err, &status) || status.Status != http.StatusBadRequest {
-		t.Fatalf("error = %T %v, want OIDCStatusError 400", err, err)
+	if !errors.As(err, &status) || status.Status != http.StatusBadRequest || status.Code != "invalid_grant" {
+		t.Fatalf("error = %T %+v, want OIDCStatusError 400 invalid_grant", err, err)
 	}
 	message := err.Error()
 	if !strings.Contains(message, "HTTP 400: invalid_grant (Invalid refresh token ") {

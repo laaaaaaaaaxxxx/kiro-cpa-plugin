@@ -465,15 +465,7 @@ func refreshKiroCredentialTransport(ctx context.Context, token *kiroauth.KiroTok
 	client := credentialOIDCClient(token.ProxyURL)
 	refreshed, err := client.RefreshTokenWithRegion(ctx, token.ClientID, token.ClientSecret, token.RefreshToken, token.Region, token.StartURL)
 	if err != nil {
-		status := http.StatusBadGateway
-		var statusError interface{ StatusCode() int }
-		if errors.As(err, &statusError) {
-			status = statusError.StatusCode()
-			if status == http.StatusBadRequest || status == http.StatusForbidden {
-				status = http.StatusUnauthorized
-			}
-		}
-		return nil, pluginStatusError{status: status, message: "refresh Kiro IDC token: " + err.Error()}
+		return nil, pluginStatusError{status: idcRefreshFailureStatus(err), message: "refresh Kiro IDC token: " + err.Error()}
 	}
 	if refreshed.ClientID == "" {
 		refreshed.ClientID = token.ClientID
@@ -500,6 +492,22 @@ func refreshKiroCredentialTransport(ctx context.Context, token *kiroauth.KiroTok
 		}
 	}
 	return refreshed, nil
+}
+
+func idcRefreshFailureStatus(err error) int {
+	status := http.StatusBadGateway
+	var statusError interface{ StatusCode() int }
+	if errors.As(err, &statusError) {
+		status = statusError.StatusCode()
+		// source: EPY-1197 AWS answered one refresh with 400 access_denied and accepted the same
+		// refresh token three days later; as 401 the host drops the credential for good.
+		var oidcError kiroauth.OIDCStatusError
+		denied := errors.As(err, &oidcError) && oidcError.Code == "access_denied"
+		if (status == http.StatusBadRequest || status == http.StatusForbidden) && !denied {
+			status = http.StatusUnauthorized
+		}
+	}
+	return status
 }
 
 func isDesktopImportedCredential(token *kiroauth.KiroTokenData) bool {

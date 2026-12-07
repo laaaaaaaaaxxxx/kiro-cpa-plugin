@@ -57,6 +57,7 @@ var (
 
 type OIDCStatusError struct {
 	Status  int
+	Code    string
 	Message string
 }
 
@@ -240,7 +241,7 @@ func (c *SSOOIDCClient) postJSON(ctx context.Context, endpoint string, payload a
 		case ErrSlowDown.Error():
 			return ErrSlowDown
 		}
-		return OIDCStatusError{Status: response.StatusCode, Message: oidcFailureMessage(response.StatusCode, oidcError.Error, oidcError.Description)}
+		return OIDCStatusError{Status: response.StatusCode, Code: strings.TrimSpace(oidcError.Error), Message: oidcFailureMessage(response.StatusCode, oidcError.Error, oidcError.Description)}
 	}
 	if err := json.Unmarshal(responseBody, target); err != nil {
 		return fmt.Errorf("decode OIDC response: %w", err)
